@@ -1,0 +1,13 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Generated output files
+received.*
+L4_received.zip
+L4_check/
+
+# Logs and temporary files
+*.log
+*.tmp
+.vscode/

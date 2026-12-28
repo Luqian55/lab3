@@ -1,0 +1,2 @@
+L4 directory file B
+After transfer, L4_received.zip should unpack to the same two files.
