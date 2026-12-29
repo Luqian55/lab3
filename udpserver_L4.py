@@ -1,3 +1,5 @@
+# GitHub: https://github.com/Luqian55/lab3
+
 import os
 import socket
 import struct
@@ -29,7 +31,7 @@ META_END = struct.Struct("!QI")
 
 server_socket = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
 
-server_socket.bind(SERVER_IP,SERVER_PORT)
+server_socket.bind((SERVER_IP, SERVER_PORT))
 
 print("UDP L4 server started, listening on", SERVER_PORT)
 
@@ -37,7 +39,7 @@ print("UDP L4 server started, listening on", SERVER_PORT)
 
 def send_control(packet_type,value,addr):
 
-    packet = CONTROL_HDR.packet(packet_type,value)
+    packet = CONTROL_HDR.pack(packet_type, value)
 
     server_socket.sendto(packet,addr)
 
@@ -59,6 +61,7 @@ pending = {}
 expected_name = None
 expected_size = None
 expected_blocks = None
+file_handle = None
 
 #record fin information
 
@@ -67,7 +70,7 @@ finished = False
 
 #record received information
 
-wirtten_blocks = 0
+written_blocks = 0
 duplicate_blocks = 0
 written_bytes = 0
 

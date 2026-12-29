@@ -1,3 +1,5 @@
+# GitHub: https://github.com/Luqian55/lab3
+
 #client -> channel(9000) -> server(9001)
 
 # first:server then channel then client
