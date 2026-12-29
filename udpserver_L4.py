@@ -2,13 +2,12 @@ import os
 import socket
 import struct
 
-
-#define default address
+#define some default address
 
 SERVER_IP = "127.0.0.1"
 SERVER_PORT = 9001
 
-#type which would decide the data
+#type wich decide the datatyle
 
 DATA = 1
 ACK = 2
@@ -21,37 +20,33 @@ META_ACK = 5
 DATA_HDR = struct.Struct("!BIH")
 CONTROL_HDR = struct.Struct("!BI")
 
-#META: type + name length, then filename, then file size + total blocks
+#META MADE from type + name lengt, filename , file size + total blocks
 
 META_START = struct.Struct("!BH")
 META_END = struct.Struct("!QI")
 
-#create socket with ipv4 and udp
+#create a socket with ipv4 and udp
 
-server_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+server_socket = socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
 
-#bind the ip and port
-
-server_socket.bind((SERVER_IP, SERVER_PORT))
+server_socket.bind(SERVER_IP,SERVER_PORT)
 
 print("UDP L4 server started, listening on", SERVER_PORT)
 
+#send the ack or META_ACK
 
-#send ACK or META_ACK
+def send_control(packet_type,value,addr):
 
-def send_control(packet_type, value, addr):
+    packet = CONTROL_HDR.packet(packet_type,value)
 
-    packet = CONTROL_HDR.pack(packet_type, value)
-
-    server_socket.sendto(packet, addr)
+    server_socket.sendto(packet,addr)
 
     if packet_type == META_ACK:
         print("Sent META_ACK", value, "to", addr)
     else:
         print("Sent ACK", value, "to", addr)
 
-
-#the next data block that should be received
+#the next data should be received
 
 next_seq = 0
 
@@ -65,25 +60,20 @@ expected_name = None
 expected_size = None
 expected_blocks = None
 
-#file opened according to META
-
-file_handle = None
-
-#record FIN information
+#record fin information
 
 fin_total = None
 finished = False
 
-#record receive information
+#record received information
 
-written_blocks = 0
+wirtten_blocks = 0
 duplicate_blocks = 0
 written_bytes = 0
 
-
 while True:
 
-    #receive one UDP packet
+    #received one packet what happened
 
     packet, client_addr = server_socket.recvfrom(65535)
 
@@ -92,17 +82,17 @@ while True:
 
     packet_type = packet[0]
 
-    #receive metadata before file data
+    #received type 
 
     if packet_type == META:
 
-        #META minimum length is 3 + 12 bytes
+        #judege the length is ok?
 
         if len(packet) < META_START.size + META_END.size:
             print("Ignored META packet: too short")
             continue
 
-        #get type and filename length
+        #get filename and filename's length
 
         _, name_length = META_START.unpack_from(packet)
 
@@ -112,7 +102,7 @@ while True:
 
         #check packet length
 
-        if (
+        if(
             name_length < 1
             or name_length > 255
             or meta_end_start + META_END.size != len(packet)
@@ -128,11 +118,10 @@ while True:
             print("Ignored META packet: filename is not UTF-8")
             continue
 
-        #get file size and total blocks
+        #get filesize and total blocks
 
         total_size, total_blocks = META_END.unpack_from(
-            packet,
-            meta_end_start
+            packet,meta_end_start
         )
 
         #check total blocks
@@ -160,7 +149,7 @@ while True:
             total_size,
             total_blocks
         )
-
+#---------------------------------------
         #open output file only after valid META
 
         if file_handle is None:

@@ -3,19 +3,15 @@ import socket
 import struct
 import time
 
-
 #define channel address
 
 CHANNEL_IP = "127.0.0.1"
 CHANNEL_PORT = 9000
 
-#file used as L4 input
-
-INPUT_FILE = "L4_input.zip"
-
-#filename negotiated with server
+#file used as this time's input
 
 OUTPUT_NAME = "L4_received.zip"
+INPUT_FILE = "L4_input.zip"
 
 #block size
 
@@ -35,14 +31,13 @@ META_ACK = 5
 
 #packet formats
 
+#THESE type has defined in others files so i don't want to write again
+
 DATA_HDR = struct.Struct("!BIH")
+
 CONTROL_HDR = struct.Struct("!BI")
 
-#META: type + name length
-
 META_START = struct.Struct("!BH")
-
-#file size + total blocks
 
 META_END = struct.Struct("!QI")
 
@@ -54,59 +49,68 @@ print("Sending L4 file:", INPUT_FILE)
 print("Target filename:", OUTPUT_NAME)
 print("Target:", CHANNEL_IP, CHANNEL_PORT)
 
-#record ACK information
+#record ACK information including alldata data and META and METAACK and finack
 
 ack_packets_received = 0
 data_acks_received = 0
 meta_ack_received = False
 final_ack_received = False
 
-#record retransmission information
+#record retransmission information which could show the situation in inet
+
+#includes dataorfin and allretanslationdatablocks and finretanslation and METAR
 
 retransmission_attempts = 0
 retransmitted_data_blocks = set()
 fin_retransmissions = 0
 meta_retransmissions = 0
 
-
-#send META and wait for META_ACK
+#use this to Send META and wait for META_ACK
 
 def send_meta_and_wait_ack(packet, total_blocks):
-
+    #infomation in META
     global meta_ack_received
     global meta_retransmissions
 
-    #send META first
-
+    # Send the META packet for the first time.
     client_socket.sendto(packet, (CHANNEL_IP, CHANNEL_PORT))
 
     while True:
 
+        #timer which is important
+
         deadline = time.monotonic() + TIMEOUT
+
+        # Indicates whether a valid META_ACK has arrived.
+
         confirmed = False
 
-        #wait META_ACK before timeout
+        # Keep receiving until the deadline.
 
         while True:
 
-            remaining = deadline - time.monotonic()
+            # Seconds left before timeout
 
+            remaining = deadline - time.monotonic()
             if remaining <= 0:
                 break
-
             client_socket.settimeout(remaining)
 
             try:
-                reply, _ = client_socket.recvfrom(65535)
-            except socket.timeout:
+                 # reply
+                 reply, _ = client_socket.recvfrom(65535)
+
+            except:
                 break
+
+            # A control packet is 5 bytes: 1-byte type + 4-byte value.
 
             if len(reply) < CONTROL_HDR.size:
                 continue
 
             reply_type, reply_blocks = CONTROL_HDR.unpack_from(reply)
 
-            #check META_ACK and total blocks
+            # Check type this is META_ACK and that total blocks right
 
             if (
                 reply_type == META_ACK
@@ -117,16 +121,26 @@ def send_meta_and_wait_ack(packet, total_blocks):
                 confirmed = True
                 break
 
+        #swith send type to data follow the rule of METAsizebloacks
+
         if confirmed:
             return
 
-        #META not confirmed
+        #if not is errorimformation
 
         meta_retransmissions += 1
         print("Timeout: retransmitting META")
 
+        #Send the same META again
+
         client_socket.sendto(packet, (CHANNEL_IP, CHANNEL_PORT))
 
+#------------------------------------------------------------------------
+#------------------------------------------------------------------------
+#------------------------------------------------------------------------
+#------------------------------------------------------------------------
+
+#form here is all like L2 and L3 so i didn't writte it again
 
 #send DATA or FIN and wait for ACK
 
@@ -208,7 +222,9 @@ def send_and_wait_ack(packet, seq, is_final=False):
 
         client_socket.sendto(packet, (CHANNEL_IP, CHANNEL_PORT))
 
-
+#----------------------------------------------------------
+#----------------------------------------------------------
+#this part is l4 
 #get input file size
 
 file_size = os.path.getsize(INPUT_FILE)
@@ -252,6 +268,9 @@ send_meta_and_wait_ack(
     total_blocks
 )
 
+#--------------------------------------------
+#--------------------------------------------
+#from here again too
 #number of sent data blocks
 
 block_count = 0
@@ -334,3 +353,48 @@ print("Retransmission attempts:", retransmission_attempts)
 print("META retransmissions:", meta_retransmissions)
 print("FIN retransmissions:", fin_retransmissions)
 print("Elapsed time:", round(elapsed, 3), "seconds")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
